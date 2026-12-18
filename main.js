@@ -25,39 +25,35 @@ document.getElementById('copy').addEventListener('click', async () => {
   catch { msg.textContent = 'Could not copy. Email: ' + email; }
 });
 
-// Contact form: sends the message through Web3Forms without leaving the page
+// Contact form: sends the message through FormSubmit without leaving the page
 const form = document.getElementById('contact-form');
 const formMsg = document.getElementById('form-msg');
 form.addEventListener('submit', async e => {
   e.preventDefault();
   formMsg.className = 'form-msg small';
   if (!form.checkValidity()) { form.reportValidity(); return; }
-  const key = form.elements.access_key.value;
-  if (!key || key.includes('YOUR_ACCESS_KEY')) {
-    formMsg.textContent = 'The form is not set up yet. Please email me at tripathiaman535@gmail.com.';
-    formMsg.classList.add('err');
-    return;
-  }
   const btn = form.querySelector('button[type="submit"]');
   btn.disabled = true; btn.textContent = 'Sending…';
+  formMsg.textContent = 'Sending your message. This can take up to a minute, please keep this page open.';
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20000);
+  const timer = setTimeout(() => ctrl.abort(), 120000);
   try {
-    const res = await fetch(form.action, {
+    const res = await fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
       method: 'POST',
       headers: { 'Accept': 'application/json' },
       body: new FormData(form),
       signal: ctrl.signal
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.success !== true) throw new Error(data.message || 'failed');
+    const ok = res.ok && (data.success === true || data.success === 'true');
+    if (!ok) throw new Error(data.message || 'the service did not accept the message');
     form.reset();
     formMsg.textContent = 'Thanks! Your message was sent. I will reply soon.';
     formMsg.classList.add('ok');
   } catch (err) {
     let reason = err.message || 'unknown error';
-    if (err.name === 'AbortError') reason = 'the request timed out';
-    else if (err instanceof TypeError) reason = 'the browser could not reach Web3Forms (network, ad blocker or cached file)';
+    if (err.name === 'AbortError') reason = 'the request took too long';
+    else if (err instanceof TypeError) reason = 'the browser could not reach the form service';
     formMsg.textContent = 'Could not send the message: ' + reason + '. You can email me at tripathiaman535@gmail.com.';
     formMsg.classList.add('err');
   } finally {
