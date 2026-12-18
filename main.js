@@ -55,7 +55,10 @@ form.addEventListener('submit', async e => {
     formMsg.textContent = 'Thanks! Your message was sent. I will reply soon.';
     formMsg.classList.add('ok');
   } catch (err) {
-    formMsg.textContent = 'Could not send the message. Please email me at tripathiaman535@gmail.com.';
+    let reason = err.message || 'unknown error';
+    if (err.name === 'AbortError') reason = 'the request timed out';
+    else if (err instanceof TypeError) reason = 'the browser could not reach Web3Forms (network, ad blocker or cached file)';
+    formMsg.textContent = 'Could not send the message: ' + reason + '. You can email me at tripathiaman535@gmail.com.';
     formMsg.classList.add('err');
   } finally {
     clearTimeout(timer);
